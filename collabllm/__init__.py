@@ -102,12 +102,14 @@ os.environ["RUN_USER_DIR"] = str(RUN_USER_DIR)
 try:
     RUN_USER_DIR.mkdir(parents=True, exist_ok=True)
 except OSError as exc:
-    if exc.errno in {errno.EACCES, errno.ENOENT}:
+    # Handle various filesystem errors (permission denied, not found, read-only)
+    if exc.errno in {errno.EACCES, errno.ENOENT, errno.EROFS}:
         fallback = Path.home() / ".cache" / "collabllm"
         fallback.mkdir(parents=True, exist_ok=True)
         _pkg_logger.warning(
             "Cannot access %s; using %s instead.", RUN_USER_DIR, fallback
         )
         RUN_USER_DIR = fallback
+        os.environ["RUN_USER_DIR"] = str(RUN_USER_DIR)
     else:
         raise
